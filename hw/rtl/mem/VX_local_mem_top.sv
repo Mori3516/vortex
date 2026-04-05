@@ -30,6 +30,12 @@ module VX_local_mem_top import VX_gpu_pkg::*; #(
     // Request tag size
     parameter TAG_WIDTH         = 16 + UUID_WIDTH,
 
+    // Bank mapping policy
+    parameter BANK_MODE         = 0,
+
+    // Read broadcast enable
+    parameter READ_BCAST_ENABLE = 0,
+
     // Address width
     parameter NUM_WORDS         = SIZE / WORD_SIZE,
     parameter WORDS_PER_BANK    = NUM_WORDS / NUM_BANKS,
@@ -89,6 +95,8 @@ module VX_local_mem_top import VX_gpu_pkg::*; #(
         .WORD_SIZE  (WORD_SIZE),
         .ADDR_WIDTH (ADDR_WIDTH),
         .TAG_WIDTH  (TAG_WIDTH),
+        .BANK_MODE  (BANK_MODE),
+        .READ_BCAST_ENABLE (READ_BCAST_ENABLE),
         .OUT_BUF    (3)
     ) local_mem (
         .clk        (clk),

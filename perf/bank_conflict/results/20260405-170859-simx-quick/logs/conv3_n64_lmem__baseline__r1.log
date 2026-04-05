@@ -1,0 +1,31 @@
+CONFIGS=-DPERF_ENABLE
+Running: CONFIGS="-DPERF_ENABLE" make -C /home/mori/Projects/vortex/build/ci/../runtime/simx > /dev/null
+Running: OPTS="-n64 -l" make -C "/home/mori/Projects/vortex/build/ci/../tests/regression/conv3" run-simx
+make: Entering directory '/home/mori/Projects/vortex/build/tests/regression/conv3'
+LD_LIBRARY_PATH=/home/mori/Projects/vortex/build/runtime: VORTEX_DRIVER=simx ./conv3 -n64 -l
+open device connection
+data type: float
+matrix size: 64x64
+allocate device memory
+dev_argI=0x10000
+dev_argW=0x14440
+dev_argO=0x15000
+upload source buffer
+upload weight buffer
+Upload kernel binary
+upload kernel argument
+start device
+wait for completion
+Elapsed time: 493 ms
+download destination buffer
+BANKPROF: core=0 lmem_reads=36864 lmem_writes=9 lmem_bank_stalls=27579 dcache_reads=28983 dcache_writes=18083 dcache_bank_stalls=0 coalescer_misses=37728
+verify result
+cleanup
+PERF: core0: lmem: reqs=36873, bank_stalls=27579 (utility=57%)
+PERF: core0: coalescer: misses=37728
+PERF: core0: icache: reads=87174, miss=119 (hit=100%), mshr_st=0 (utility=100%)
+PERF: core0: dcache: reqs=47066, miss_r=777 (hit=97%), miss_w=5070 (hit=72%), bank_st=0 (utility=100%)
+PERF: memory: reqs=18685 (r=567, w=18118), lat=65.3 cyc, bank_st=0 (utility=100%)
+PERF: instrs=87167, cycles=248549, IPC=0.351
+PASSED!
+make: Leaving directory '/home/mori/Projects/vortex/build/tests/regression/conv3'

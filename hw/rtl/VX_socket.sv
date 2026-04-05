@@ -153,7 +153,9 @@ module VX_socket import VX_gpu_pkg::*; #(
         .WRITEBACK      (`DCACHE_WRITEBACK),
         .DIRTY_BYTES    (`DCACHE_DIRTYBYTES),
         .REPL_POLICY    (`DCACHE_REPL_POLICY),
+        .BANK_MODE      (`DCACHE_BANK_MODE),
         .NC_ENABLE      (1),
+        .FORCE_PASSTHRU (`DCACHE_STREAM_BYPASS_ENABLED),
         .CORE_OUT_BUF   (3),
         .MEM_OUT_BUF    (2)
     ) dcache (

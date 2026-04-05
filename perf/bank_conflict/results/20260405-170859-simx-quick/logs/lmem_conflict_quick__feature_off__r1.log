@@ -1,0 +1,32 @@
+CONFIGS=-DPERF_ENABLE
+Running: CONFIGS="-DPERF_ENABLE" make -C /home/mori/Projects/vortex/build/ci/../runtime/simx > /dev/null
+Running: OPTS="-n8 -b4 -t16 -s4 -i16 -m1" make -C "/home/mori/Projects/vortex/build/ci/../tests/regression/lmem_bank_sweep" run-simx
+make: Entering directory '/home/mori/Projects/vortex/build/tests/regression/lmem_bank_sweep'
+LD_LIBRARY_PATH=/home/mori/Projects/vortex/build/runtime: VORTEX_DRIVER=simx ./lmem_bank_sweep -n8 -b4 -t16 -s4 -i16 -m1
+open device connection
+blocks: 8
+block size: 4
+tile dim: 16
+stride words: 4
+iterations: 16
+mode: 1
+same_addr_read: 0
+local memory: 1024 bytes
+allocate device memory
+Upload kernel binary
+upload kernel argument
+start device
+wait for completion
+Elapsed time: 125 ms
+download destination buffer
+BANKPROF: core=0 lmem_reads=8192 lmem_writes=2048 lmem_bank_stalls=6144 dcache_reads=1845 dcache_writes=1257 dcache_bank_stalls=0 coalescer_misses=1984
+verify result
+cleanup
+PERF: core0: lmem: reqs=10240, bank_stalls=6144 (utility=63%)
+PERF: core0: coalescer: misses=1984
+PERF: core0: icache: reads=42600, miss=140 (hit=100%), mshr_st=0 (utility=100%)
+PERF: core0: dcache: reqs=3102, miss_r=221 (hit=88%), miss_w=975 (hit=22%), bank_st=0 (utility=100%)
+PERF: memory: reqs=1524 (r=231, w=1293), lat=77.2 cyc, bank_st=0 (utility=100%)
+PERF: instrs=42593, cycles=105898, IPC=0.402
+PASSED!
+make: Leaving directory '/home/mori/Projects/vortex/build/tests/regression/lmem_bank_sweep'

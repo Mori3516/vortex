@@ -1,0 +1,33 @@
+CONFIGS=-DDCACHE_BANK_MODE=1 -DDCACHE_STREAM_BYPASS_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DDCACHE_BANK_MODE=1 -DDCACHE_STREAM_BYPASS_ENABLE -DPERF_ENABLE" make -C /home/mori/Projects/vortex/build/ci/../runtime/simx > /dev/null
+Running: OPTS="-n8 -b4 -t16 -s1 -l16 -i16 -m0" make -C "/home/mori/Projects/vortex/build/ci/../tests/regression/dcache_bank_sweep" run-simx
+make: Entering directory '/home/mori/Projects/vortex/build/tests/regression/dcache_bank_sweep'
+LD_LIBRARY_PATH=/home/mori/Projects/vortex/build/runtime: VORTEX_DRIVER=simx ./dcache_bank_sweep -n8 -b4 -t16 -s1 -l16 -i16 -m0
+open device connection
+blocks: 8
+block size: 4
+tile dim: 16
+stride words: 1
+leading dim: 16
+iterations: 16
+mode: 0
+source words: 512
+allocate device memory
+upload source buffer
+Upload kernel binary
+upload kernel argument
+start device
+wait for completion
+Elapsed time: 193 ms
+download destination buffer
+BANKPROF: core=0 lmem_reads=0 lmem_writes=0 lmem_bank_stalls=0 dcache_reads=3269 dcache_writes=1353 dcache_bank_stalls=0 coalescer_misses=2112
+verify result
+cleanup
+PERF: core0: lmem: reqs=0, bank_stalls=0 (utility=0%)
+PERF: core0: coalescer: misses=2112
+PERF: core0: icache: reads=74344, miss=134 (hit=100%), mshr_st=0 (utility=100%)
+PERF: core0: dcache: reqs=4622, miss_r=238 (hit=93%), miss_w=1029 (hit=24%), bank_st=0 (utility=100%)
+PERF: memory: reqs=1643 (r=254, w=1389), lat=74.2 cyc, bank_st=0 (utility=100%)
+PERF: instrs=74337, cycles=190660, IPC=0.390
+PASSED!
+make: Leaving directory '/home/mori/Projects/vortex/build/tests/regression/dcache_bank_sweep'

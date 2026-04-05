@@ -17,6 +17,7 @@ module VX_cache_wrap import VX_gpu_pkg::*; #(
     parameter `STRING INSTANCE_ID    = "",
 
     parameter TAG_SEL_IDX           = 0,
+    parameter BANK_MODE             = 0,
 
     // Number of Word requests per cycle
     parameter NUM_REQS              = 4,
@@ -172,6 +173,7 @@ module VX_cache_wrap import VX_gpu_pkg::*; #(
             .WRITEBACK    (WRITEBACK),
             .DIRTY_BYTES  (DIRTY_BYTES),
             .REPL_POLICY  (REPL_POLICY),
+            .BANK_MODE    (BANK_MODE),
             .CRSQ_SIZE    (CRSQ_SIZE),
             .MSHR_SIZE    (MSHR_SIZE),
             .MRSQ_SIZE    (MRSQ_SIZE),

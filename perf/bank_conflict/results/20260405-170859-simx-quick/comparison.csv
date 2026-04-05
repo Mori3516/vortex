@@ -1,0 +1,10 @@
+domain,label,baseline_cycles,baseline_bank_stalls,baseline_bank_ratio,screening,feature_on_cycles,feature_on_bank_stalls,feature_on_bank_ratio,ablation_cycles,ablation_bank_stalls,ablation_bank_ratio,feature_on_cycle_delta_pct,feature_on_bank_delta_pct,ablation_cycle_delta_pct,ablation_bank_delta_pct
+control,sgemm_tcu_64,190378,0,0.0,negative_control,190378,0,0.0,190378,0,0.0,0.0,0.0,0.0,0.0
+dcache,dcache_conflict_quick,192028,0,0.0,negative_control,192028,0,0.0,192028,0,0.0,0.0,0.0,0.0,0.0
+dcache,dcache_linear_quick,190660,0,0.0,negative_control,190660,0,0.0,190660,0,0.0,0.0,0.0,0.0,0.0
+dcache,dcache_transpose_quick,226489,0,0.0,negative_control,226489,0,0.0,226489,0,0.0,0.0,0.0,0.0,0.0
+lmem,conv3_n64_lmem,248549,27579,0.7479456512895615,keep_opt,248549,27579,0.7479456512895615,248549,27579,0.7479456512895615,0.0,0.0,0.0,0.0
+lmem,lmem_broadcast_quick,105898,6144,0.6,keep_opt,105898,6144,0.6,105898,6144,0.6,0.0,0.0,0.0,0.0
+lmem,lmem_conflict_quick,105898,6144,0.6,keep_opt,105898,6144,0.6,105898,6144,0.6,0.0,0.0,0.0,0.0
+lmem,lmem_linear_quick,96586,0,0.0,negative_control,96586,0,0.0,96586,0,0.0,0.0,0.0,0.0,0.0
+lmem,sgemm2_n64_t4,6119734,573363,0.7290687561035156,keep_opt,6119734,573363,0.7290687561035156,6119734,573363,0.7290687561035156,0.0,0.0,0.0,0.0

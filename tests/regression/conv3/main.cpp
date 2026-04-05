@@ -6,6 +6,7 @@
 #include <vortex.h>
 #include <cmath>
 #include "common.h"
+#include "../profile_utils.h"
 
 #define FLOAT_ULP 6
 
@@ -151,6 +152,7 @@ int main(int argc, char *argv[]) {
   // open device connection
   std::cout << "open device connection" << std::endl;
   RT_CHECK(vx_dev_open(&device));
+  RT_CHECK(vx_setup_mem_profiling(device));
 
   std::cout << "data type: " << Comparator<TYPE>::type_str() << std::endl;
   std::cout << "matrix size: " << size << "x" << size << std::endl;
@@ -244,6 +246,7 @@ int main(int argc, char *argv[]) {
   // download destination buffer
   std::cout << "download destination buffer" << std::endl;
   RT_CHECK(vx_copy_from_dev(h_O.data(), O_buffer, 0, o_nbytes));
+  RT_CHECK(vx_dump_bank_profile(device, 0));
 
   // verify result
   std::cout << "verify result" << std::endl;

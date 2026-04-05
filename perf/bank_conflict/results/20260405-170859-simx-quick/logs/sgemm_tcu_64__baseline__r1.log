@@ -1,0 +1,36 @@
+CONFIGS=-DPERF_ENABLE
+Running: CONFIGS="-DPERF_ENABLE" make -C /home/mori/Projects/vortex/build/ci/../runtime/simx > /dev/null
+Running: OPTS="-m64 -n64 -k64" make -C "/home/mori/Projects/vortex/build/ci/../tests/regression/sgemm_tcu" run-simx
+make: Entering directory '/home/mori/Projects/vortex/build/tests/regression/sgemm_tcu'
+LD_LIBRARY_PATH=/home/mori/Projects/vortex/build/runtime: VORTEX_DRIVER=simx ./sgemm_tcu -m64 -n64 -k64
+open device connection
+input data type: fp16 (id=1)
+output data type: fp32 (id=0)
+WMMA Core Dimension: M=2, N=2, K=2
+WMMA Tile Dimension: M=8, N=4, K=8
+matrix A: 64x64
+matrix B: 64x64
+matrix C: 64x64
+allocate device memory
+A_addr=0x10000
+B_addr=0x12000
+C_addr=0x14000
+upload matrix A buffer
+upload matrix B buffer
+upload program
+upload kernel argument
+start device
+wait for completion
+Elapsed time: 311 ms
+download destination buffer
+BANKPROF: core=0 lmem_reads=0 lmem_writes=0 lmem_bank_stalls=0 dcache_reads=36935 dcache_writes=6881 dcache_bank_stalls=0 coalescer_misses=42912
+verify result
+cleanup
+PERF: core0: lmem: reqs=0, bank_stalls=0 (utility=0%)
+PERF: core0: coalescer: misses=42912
+PERF: core0: icache: reads=75094, miss=148 (hit=100%), mshr_st=0 (utility=100%)
+PERF: core0: dcache: reqs=43816, miss_r=1437 (hit=96%), miss_w=4031 (hit=41%), bank_st=0 (utility=100%)
+PERF: memory: reqs=7974 (r=1057, w=6917), lat=120.0 cyc, bank_st=0 (utility=100%)
+PERF: instrs=75087, cycles=190378, IPC=0.394
+PASSED!
+make: Leaving directory '/home/mori/Projects/vortex/build/tests/regression/sgemm_tcu'

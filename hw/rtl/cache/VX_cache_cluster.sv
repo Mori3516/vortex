@@ -63,6 +63,10 @@ module VX_cache_cluster import VX_gpu_pkg::*; #(
 
     // enable bypass for non-cacheable addresses
     parameter NC_ENABLE             = 0,
+    // optional bank hashing mode
+    parameter BANK_MODE             = 0,
+    // force passthrough of all traffic
+    parameter FORCE_PASSTHRU        = 0,
 
     // Core response output buffer
     parameter CORE_OUT_BUF          = 3,
@@ -82,7 +86,7 @@ module VX_cache_cluster import VX_gpu_pkg::*; #(
     VX_mem_bus_if.master    mem_bus_if [MEM_PORTS]
 );
     localparam NUM_CACHES = `UP(NUM_UNITS);
-    localparam PASSTHRU   = (NUM_UNITS == 0);
+    localparam PASSTHRU   = (FORCE_PASSTHRU != 0) || (NUM_UNITS == 0);
     localparam ARB_TAG_WIDTH = TAG_WIDTH + `ARB_SEL_BITS(NUM_INPUTS, NUM_CACHES);
 
     localparam CACHE_MEM_TAG_WIDTH = `CACHE_MEM_TAG_WIDTH(MSHR_SIZE, NUM_BANKS, MEM_PORTS, UUID_WIDTH);
@@ -163,6 +167,7 @@ module VX_cache_cluster import VX_gpu_pkg::*; #(
             .MREQ_SIZE    (MREQ_SIZE),
             .TAG_WIDTH    (ARB_TAG_WIDTH),
             .TAG_SEL_IDX  (TAG_SEL_IDX),
+            .BANK_MODE    (BANK_MODE),
             .CORE_OUT_BUF ((NUM_INPUTS != NUM_CACHES) ? 2 : CORE_OUT_BUF),
             .MEM_OUT_BUF  ((NUM_CACHES > 1) ? 2 : MEM_OUT_BUF),
             .NC_ENABLE    (NC_ENABLE),

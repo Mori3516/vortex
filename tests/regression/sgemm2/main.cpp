@@ -2,8 +2,10 @@
 #include <unistd.h>
 #include <string.h>
 #include <vector>
+#include <chrono>
 #include <vortex.h>
 #include "common.h"
+#include "../profile_utils.h"
 
 #define FLOAT_ULP 6
 
@@ -150,6 +152,7 @@ int main(int argc, char *argv[]) {
   // open device connection
   std::cout << "open device connection" << std::endl;
   RT_CHECK(vx_dev_open(&device));
+  RT_CHECK(vx_setup_mem_profiling(device));
 
   uint32_t size_sq = size * size;
   uint32_t buf_size = size_sq * sizeof(TYPE);
@@ -215,6 +218,8 @@ int main(int argc, char *argv[]) {
   std::cout << "upload kernel argument" << std::endl;
   RT_CHECK(vx_upload_bytes(device, &kernel_arg, sizeof(kernel_arg_t), &args_buffer));
 
+  auto time_start = std::chrono::high_resolution_clock::now();
+
   // start device
   std::cout << "start device" << std::endl;
   RT_CHECK(vx_start(device, krnl_buffer, args_buffer));
@@ -223,9 +228,14 @@ int main(int argc, char *argv[]) {
   std::cout << "wait for completion" << std::endl;
   RT_CHECK(vx_ready_wait(device, VX_MAX_TIMEOUT));
 
+  auto time_end = std::chrono::high_resolution_clock::now();
+  double elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(time_end - time_start).count();
+  printf("Elapsed time: %lg ms\n", elapsed);
+
   // download destination buffer
   std::cout << "download destination buffer" << std::endl;
   RT_CHECK(vx_copy_from_dev(h_C.data(), C_buffer, 0, buf_size));
+  RT_CHECK(vx_dump_bank_profile(device, 0));
 
   // verify result
   std::cout << "verify result" << std::endl;

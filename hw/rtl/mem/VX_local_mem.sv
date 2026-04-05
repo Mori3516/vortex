@@ -32,6 +32,12 @@ module VX_local_mem import VX_gpu_pkg::*; #(
     // Request tag size
     parameter TAG_WIDTH         = 16,
 
+    // Bank mapping policy
+    parameter BANK_MODE         = 0,
+
+    // Read broadcast enable
+    parameter READ_BCAST_ENABLE = 0,
+
     // Response buffer
     parameter OUT_BUF           = 0
  ) (
@@ -55,27 +61,51 @@ module VX_local_mem import VX_gpu_pkg::*; #(
     localparam BANK_ADDR_WIDTH = `CLOG2(WORDS_PER_BANK);
     localparam BANK_SEL_BITS   = `CLOG2(NUM_BANKS);
     localparam BANK_SEL_WIDTH  = `UP(BANK_SEL_BITS);
-    localparam REQ_DATAW       = 1 + BANK_ADDR_WIDTH + WORD_SIZE + WORD_WIDTH + TAG_WIDTH;
+    localparam DUP_MASK_WIDTH  = NUM_REQS;
+    localparam DUP_TAGS_WIDTH  = NUM_REQS * TAG_WIDTH;
+    localparam REQ_METAW       = DUP_MASK_WIDTH + DUP_TAGS_WIDTH;
+    localparam REQ_DATAW       = 1 + BANK_ADDR_WIDTH + WORD_SIZE + WORD_WIDTH + TAG_WIDTH + REQ_METAW;
     localparam RSP_DATAW       = WORD_WIDTH + TAG_WIDTH;
+    localparam BANK_MODE_LINEAR = 0;
+    localparam BANK_MODE_XOR    = 1;
 
     `STATIC_ASSERT(ADDR_WIDTH == (BANK_ADDR_WIDTH + `CLOG2(NUM_BANKS)), ("invalid parameter"))
 
+    function automatic [BANK_SEL_WIDTH-1:0] lmem_bank_hash(
+        input [BANK_SEL_WIDTH-1:0] bank_idx,
+        input [BANK_ADDR_WIDTH-1:0] bank_addr
+    );
+        reg [BANK_SEL_WIDTH-1:0] hash_bits;
+    begin
+        hash_bits = '0;
+        if ((NUM_BANKS > 1) && (BANK_MODE == BANK_MODE_XOR)) begin
+            if (BANK_ADDR_WIDTH >= BANK_SEL_BITS) begin
+                hash_bits = BANK_SEL_WIDTH'(bank_addr[0 +: BANK_SEL_BITS]);
+            end else begin
+                hash_bits = BANK_SEL_WIDTH'(bank_addr);
+            end
+        end
+        lmem_bank_hash = bank_idx ^ hash_bits;
+    end
+    endfunction
+
     // bank selection
 
+    wire [NUM_REQS-1:0][BANK_SEL_WIDTH-1:0] req_bank_idx_linear;
     wire [NUM_REQS-1:0][BANK_SEL_WIDTH-1:0] req_bank_idx;
-    if (NUM_BANKS > 1) begin : g_req_bank_idx
-        for (genvar i = 0; i < NUM_REQS; ++i) begin : g_req_bank_idxs
-            assign req_bank_idx[i] = mem_bus_if[i].req_data.addr[0 +: BANK_SEL_BITS];
-        end
-    end else begin : g_req_bank_idx_0
-        assign req_bank_idx = 0;
-    end
 
     // bank addressing
 
     wire [NUM_REQS-1:0][BANK_ADDR_WIDTH-1:0] req_bank_addr;
     for (genvar i = 0; i < NUM_REQS; ++i) begin : g_req_bank_addr
         assign req_bank_addr[i] = mem_bus_if[i].req_data.addr[BANK_SEL_BITS +: BANK_ADDR_WIDTH];
+        if (NUM_BANKS > 1) begin : g_req_bank_idxs
+            assign req_bank_idx_linear[i] = BANK_SEL_WIDTH'(mem_bus_if[i].req_data.addr[0 +: BANK_SEL_BITS]);
+            assign req_bank_idx[i] = lmem_bank_hash(req_bank_idx_linear[i], req_bank_addr[i]);
+        end else begin : g_req_bank_idx_0
+            assign req_bank_idx_linear[i] = '0;
+            assign req_bank_idx[i] = '0;
+        end
         `UNUSED_VAR (mem_bus_if[i].req_data.flags)
     end
 
@@ -87,6 +117,7 @@ module VX_local_mem import VX_gpu_pkg::*; #(
     wire [NUM_BANKS-1:0][WORD_SIZE-1:0]     per_bank_req_byteen;
     wire [NUM_BANKS-1:0][WORD_WIDTH-1:0]    per_bank_req_data;
     wire [NUM_BANKS-1:0][TAG_WIDTH-1:0]     per_bank_req_tag;
+    wire [NUM_BANKS-1:0][REQ_METAW-1:0]     per_bank_req_meta;
     wire [NUM_BANKS-1:0][REQ_SEL_WIDTH-1:0] per_bank_req_idx;
     wire [NUM_BANKS-1:0]                    per_bank_req_ready;
 
@@ -95,21 +126,78 @@ module VX_local_mem import VX_gpu_pkg::*; #(
     wire [NUM_REQS-1:0]                 req_valid_in;
     wire [NUM_REQS-1:0][REQ_DATAW-1:0]  req_data_in;
     wire [NUM_REQS-1:0]                 req_ready_in;
+    wire [NUM_REQS-1:0]                 req_primary_fire;
+    reg  [NUM_REQS-1:0]                 req_is_dup_r;
+    reg  [NUM_REQS-1:0][REQ_SEL_WIDTH-1:0] req_primary_idx_r;
+    reg  [NUM_REQS-1:0][REQ_METAW-1:0]  req_dup_meta_r;
 
 `ifdef PERF_ENABLE
     wire [PERF_CTR_BITS-1:0] perf_collisions;
 `endif
 
+    always @(*) begin
+        req_is_dup_r = '0;
+        req_primary_idx_r = '0;
+        req_dup_meta_r = '0;
+
+        for (integer i = 0; i < NUM_REQS; ++i) begin
+            req_primary_idx_r[i] = REQ_SEL_WIDTH'(i);
+        end
+
+        if (READ_BCAST_ENABLE != 0) begin
+            for (integer i = 0; i < NUM_REQS; ++i) begin
+                if (mem_bus_if[i].req_valid && ~mem_bus_if[i].req_data.rw) begin
+                    begin : g_find_primary
+                        for (integer j = 0; j < i; ++j) begin
+                            if (mem_bus_if[j].req_valid
+                             && ~mem_bus_if[j].req_data.rw
+                             && (req_bank_idx[j] == req_bank_idx[i])
+                             && (req_bank_addr[j] == req_bank_addr[i])) begin
+                                req_is_dup_r[i] = 1'b1;
+                                req_primary_idx_r[i] = req_primary_idx_r[j];
+                                disable g_find_primary;
+                            end
+                        end
+                    end
+                end
+            end
+
+            for (integer i = 0; i < NUM_REQS; ++i) begin
+                if (req_is_dup_r[i]) begin
+                    for (integer j = 0; j < NUM_REQS; ++j) begin
+                        if (req_primary_idx_r[i] == REQ_SEL_WIDTH'(j)) begin
+                            req_dup_meta_r[j][i] = 1'b1;
+                            req_dup_meta_r[j][DUP_MASK_WIDTH + i * TAG_WIDTH +: TAG_WIDTH] = mem_bus_if[i].req_data.tag;
+                        end
+                    end
+                end
+            end
+        end
+    end
+
     for (genvar i = 0; i < NUM_REQS; ++i) begin : g_req_data_in
-        assign req_valid_in[i] = mem_bus_if[i].req_valid;
+        assign req_valid_in[i] = mem_bus_if[i].req_valid && ~req_is_dup_r[i];
         assign req_data_in[i] = {
             mem_bus_if[i].req_data.rw,
             req_bank_addr[i],
             mem_bus_if[i].req_data.data,
             mem_bus_if[i].req_data.byteen,
-            mem_bus_if[i].req_data.tag
+            mem_bus_if[i].req_data.tag,
+            req_dup_meta_r[i]
         };
-        assign mem_bus_if[i].req_ready = req_ready_in[i];
+        assign req_primary_fire[i] = req_valid_in[i] && req_ready_in[i];
+
+        if (READ_BCAST_ENABLE != 0) begin : g_req_ready_bcast
+            wire [NUM_REQS-1:0] req_dup_primary_fire;
+            for (genvar j = 0; j < NUM_REQS; ++j) begin : g_req_dup_primary_fire
+                assign req_dup_primary_fire[j] = req_is_dup_r[i]
+                                              && (req_primary_idx_r[i] == REQ_SEL_WIDTH'(j))
+                                              && req_primary_fire[j];
+            end
+            assign mem_bus_if[i].req_ready = req_is_dup_r[i] ? (| req_dup_primary_fire) : req_ready_in[i];
+        end else begin : g_req_ready_linear
+            assign mem_bus_if[i].req_ready = req_ready_in[i];
+        end
     end
 
     VX_stream_xbar #(
@@ -143,7 +231,8 @@ module VX_local_mem import VX_gpu_pkg::*; #(
             per_bank_req_addr[i],
             per_bank_req_data[i],
             per_bank_req_byteen[i],
-            per_bank_req_tag[i]
+            per_bank_req_tag[i],
+            per_bank_req_meta[i]
         } = per_bank_req_data_aos[i];
     end
 
@@ -153,6 +242,7 @@ module VX_local_mem import VX_gpu_pkg::*; #(
     wire [NUM_BANKS-1:0][WORD_WIDTH-1:0] per_bank_rsp_data;
     wire [NUM_BANKS-1:0][REQ_SEL_WIDTH-1:0] per_bank_rsp_idx;
     wire [NUM_BANKS-1:0][TAG_WIDTH-1:0] per_bank_rsp_tag;
+    wire [NUM_BANKS-1:0][REQ_METAW-1:0] per_bank_rsp_meta;
     wire [NUM_BANKS-1:0]                per_bank_rsp_ready;
 
     for (genvar i = 0; i < NUM_BANKS; ++i) begin : g_data_store
@@ -194,14 +284,14 @@ module VX_local_mem import VX_gpu_pkg::*; #(
 
         // register BRAM output
         VX_pipe_buffer #(
-            .DATAW (REQ_SEL_WIDTH + TAG_WIDTH)
+            .DATAW (REQ_SEL_WIDTH + TAG_WIDTH + REQ_METAW)
         ) bram_buf (
             .clk       (clk),
             .reset     (reset),
             .valid_in  (bank_rsp_valid),
             .ready_in  (bank_rsp_ready),
-            .data_in   ({per_bank_req_idx[i], per_bank_req_tag[i]}),
-            .data_out  ({per_bank_rsp_idx[i], per_bank_rsp_tag[i]}),
+            .data_in   ({per_bank_req_idx[i], per_bank_req_tag[i], per_bank_req_meta[i]}),
+            .data_out  ({per_bank_rsp_idx[i], per_bank_rsp_tag[i], per_bank_rsp_meta[i]}),
             .valid_out (per_bank_rsp_valid[i]),
             .ready_out (per_bank_rsp_ready[i])
         );
@@ -209,35 +299,65 @@ module VX_local_mem import VX_gpu_pkg::*; #(
 
     // bank responses gather
 
-    wire [NUM_BANKS-1:0][RSP_DATAW-1:0] per_bank_rsp_data_aos;
-
-    for (genvar i = 0; i < NUM_BANKS; ++i) begin : g_per_bank_rsp_data_aos
-        assign per_bank_rsp_data_aos[i] = {per_bank_rsp_data[i], per_bank_rsp_tag[i]};
-    end
-
     wire [NUM_REQS-1:0]                 rsp_valid_out;
     wire [NUM_REQS-1:0][RSP_DATAW-1:0]  rsp_data_out;
     wire [NUM_REQS-1:0]                 rsp_ready_out;
 
-    VX_stream_xbar #(
-        .NUM_INPUTS  (NUM_BANKS),
-        .NUM_OUTPUTS (NUM_REQS),
-        .DATAW       (RSP_DATAW),
-        .ARBITER     ("P"), // this priority arbiter has negligeable impact om performance
-        .OUT_BUF     (OUT_BUF)
-    ) rsp_xbar (
-        .clk       (clk),
-        .reset     (reset),
-        `UNUSED_PIN (collisions),
-        .sel_in    (per_bank_rsp_idx),
-        .valid_in  (per_bank_rsp_valid),
-        .data_in   (per_bank_rsp_data_aos),
-        .ready_in  (per_bank_rsp_ready),
-        .valid_out (rsp_valid_out),
-        .data_out  (rsp_data_out),
-        .ready_out (rsp_ready_out),
-        `UNUSED_PIN (sel_out)
-    );
+    wire [NUM_BANKS-1:0][NUM_REQS-1:0] bank_rsp_targets;
+    wire [NUM_REQS-1:0][NUM_BANKS-1:0] bank_rsp_req_ready;
+
+    for (genvar bank_id = 0; bank_id < NUM_BANKS; ++bank_id) begin : g_bank_rsp_targets
+        for (genvar req_id = 0; req_id < NUM_REQS; ++req_id) begin : g_bank_rsp_target
+            assign bank_rsp_targets[bank_id][req_id] = (per_bank_rsp_idx[bank_id] == REQ_SEL_WIDTH'(req_id))
+                                                    || per_bank_rsp_meta[bank_id][req_id];
+        end
+    end
+
+    for (genvar req_id = 0; req_id < NUM_REQS; ++req_id) begin : g_rsp_arb
+        wire [NUM_BANKS-1:0] arb_valid_in;
+        wire [NUM_BANKS-1:0][RSP_DATAW-1:0] arb_data_in;
+        wire [NUM_BANKS-1:0] arb_ready_in;
+        wire [0:0] arb_valid_out;
+        wire [0:0][RSP_DATAW-1:0] arb_data_out;
+
+        for (genvar bank_id = 0; bank_id < NUM_BANKS; ++bank_id) begin : g_rsp_arb_inputs
+            wire [TAG_WIDTH-1:0] rsp_tag = bank_rsp_targets[bank_id][req_id] && per_bank_rsp_meta[bank_id][req_id]
+                                         ? per_bank_rsp_meta[bank_id][DUP_MASK_WIDTH + req_id * TAG_WIDTH +: TAG_WIDTH]
+                                         : per_bank_rsp_tag[bank_id];
+            assign arb_valid_in[bank_id] = per_bank_rsp_valid[bank_id] && bank_rsp_targets[bank_id][req_id];
+            assign arb_data_in[bank_id] = {per_bank_rsp_data[bank_id], rsp_tag};
+            assign bank_rsp_req_ready[req_id][bank_id] = arb_ready_in[bank_id];
+        end
+
+        VX_stream_arb #(
+            .NUM_INPUTS  (NUM_BANKS),
+            .NUM_OUTPUTS (1),
+            .DATAW       (RSP_DATAW),
+            .ARBITER     ("P"),
+            .OUT_BUF     (OUT_BUF)
+        ) rsp_arb (
+            .clk       (clk),
+            .reset     (reset),
+            .valid_in  (arb_valid_in),
+            .data_in   (arb_data_in),
+            .ready_in  (arb_ready_in),
+            .valid_out (arb_valid_out),
+            .data_out  (arb_data_out),
+            .ready_out (rsp_ready_out[req_id]),
+            `UNUSED_PIN (sel_out)
+        );
+
+        assign rsp_valid_out[req_id] = arb_valid_out[0];
+        assign rsp_data_out[req_id] = arb_data_out[0];
+    end
+
+    for (genvar bank_id = 0; bank_id < NUM_BANKS; ++bank_id) begin : g_bank_rsp_ready
+        wire [NUM_REQS-1:0] bank_rsp_req_ready_mask;
+        for (genvar req_id = 0; req_id < NUM_REQS; ++req_id) begin : g_bank_rsp_req_ready_mask
+            assign bank_rsp_req_ready_mask[req_id] = bank_rsp_req_ready[req_id][bank_id];
+        end
+        assign per_bank_rsp_ready[bank_id] = &(~bank_rsp_targets[bank_id] | bank_rsp_req_ready_mask);
+    end
 
     for (genvar i = 0; i < NUM_REQS; ++i) begin : g_mem_bus_if
         assign mem_bus_if[i].rsp_valid = rsp_valid_out[i];
@@ -251,16 +371,17 @@ module VX_local_mem import VX_gpu_pkg::*; #(
     wire [`CLOG2(NUM_REQS+1)-1:0] perf_writes_per_cycle;
     wire [`CLOG2(NUM_REQS+1)-1:0] perf_crsp_stall_per_cycle;
 
-    wire [NUM_REQS-1:0] req_rw;
-    for (genvar i = 0; i < NUM_REQS; ++i) begin : g_req_rw
-        assign req_rw[i] = mem_bus_if[i].req_data.rw;
-    end
-
+    wire [NUM_REQS-1:0] perf_reads_per_req_in, perf_writes_per_req_in;
     wire [NUM_REQS-1:0] perf_reads_per_req, perf_writes_per_req;
     wire [NUM_REQS-1:0] perf_crsp_stall_per_req = rsp_valid_out & ~rsp_ready_out;
 
-    `BUFFER(perf_reads_per_req, req_valid_in & req_ready_in & ~req_rw);
-    `BUFFER(perf_writes_per_req, req_valid_in & req_ready_in & req_rw);
+    for (genvar i = 0; i < NUM_REQS; ++i) begin : g_perf_req
+        assign perf_reads_per_req_in[i] = mem_bus_if[i].req_valid && mem_bus_if[i].req_ready && ~mem_bus_if[i].req_data.rw;
+        assign perf_writes_per_req_in[i] = mem_bus_if[i].req_valid && mem_bus_if[i].req_ready && mem_bus_if[i].req_data.rw;
+    end
+
+    `BUFFER(perf_reads_per_req, perf_reads_per_req_in);
+    `BUFFER(perf_writes_per_req, perf_writes_per_req_in);
 
     `POP_COUNT(perf_reads_per_cycle, perf_reads_per_req);
     `POP_COUNT(perf_writes_per_cycle, perf_writes_per_req);

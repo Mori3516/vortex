@@ -9,6 +9,7 @@
 #include <util.h>
 #include <vector>
 #include <vortex.h>
+#include "../profile_utils.h"
 
 #define FLOAT_ULP 6
 #define MAX_ERRORS 100
@@ -812,6 +813,7 @@ int main(int argc, char *argv[]) {
   // open device connection
   std::cout << "open device connection" << std::endl;
   RT_CHECK(vx_dev_open(&device));
+  RT_CHECK(vx_setup_mem_profiling(device));
 
   uint64_t isa_flags;
   RT_CHECK(vx_dev_caps(device, VX_CAPS_ISA_FLAGS, &isa_flags));
@@ -942,6 +944,7 @@ int main(int argc, char *argv[]) {
   std::vector<otype_t> h_C(sizeC);
   std::cout << "download destination buffer" << std::endl;
   RT_CHECK(vx_copy_from_dev(h_C.data(), C_buffer, 0, sizeC * sizeof(otype_t)));
+  RT_CHECK(vx_dump_bank_profile(device, 0));
 
   // verify result
   std::cout << "verify result" << std::endl;
