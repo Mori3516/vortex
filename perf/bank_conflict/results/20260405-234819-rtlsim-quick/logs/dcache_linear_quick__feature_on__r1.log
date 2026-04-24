@@ -1,0 +1,24 @@
+CONFIGS=-DDCACHE_BANK_MODE=1 -DDCACHE_STREAM_BYPASS_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DDCACHE_BANK_MODE=1 -DDCACHE_STREAM_BYPASS_ENABLE -DPERF_ENABLE" make -C /home/mori/Projects/vortex/build/ci/../runtime/rtlsim > /dev/null
+%Warning-WIDTHEXPAND: /home/mori/Projects/vortex/hw/rtl/cache/VX_cache_cluster.sv:218:37: Operator ASSIGNW expects 612 bits on the Assign RHS, but Assign RHS's VARXREF 'req_data' generates 611 bits.
+                                                                                        : ... note: In instance 'rtlsim_shim.vortex.g_clusters[0].cluster.g_sockets[0].socket.dcache'
+  218 |     assign mem_bus_if[i].req_data   = mem_bus_tmp_if[0].req_data; 
+      |                                     ^
+                      /home/mori/Projects/vortex/hw/rtl/VX_socket.sv:113:1: ... note: In file included from 'VX_socket.sv'
+                      /home/mori/Projects/vortex/hw/rtl/VX_cluster.sv:136:1: ... note: In file included from 'VX_cluster.sv'
+                      /home/mori/Projects/vortex/hw/rtl/Vortex.sv:149:1: ... note: In file included from 'Vortex.sv'
+                      /home/mori/Projects/vortex/sim/rtlsim/rtlsim_shim.sv:74:1: ... note: In file included from 'rtlsim_shim.sv'
+                      ... For warning description see https://verilator.org/warn/WIDTHEXPAND?v=5.020
+                      ... Use "/* verilator lint_off WIDTHEXPAND */" and lint_on around source to disable this message.
+%Warning-WIDTHTRUNC: /home/mori/Projects/vortex/hw/rtl/cache/VX_cache_cluster.sv:218:41: Operator ASSIGNW expects 517 bits on the Assign RHS, but Assign RHS's VARXREF 'rsp_data' generates 518 bits.
+                                                                                       : ... note: In instance 'rtlsim_shim.vortex.g_clusters[0].cluster.g_sockets[0].socket.dcache'
+  218 |     assign mem_bus_tmp_if[0].rsp_data   = mem_bus_if[i].rsp_data; 
+      |                                         ^
+                     /home/mori/Projects/vortex/hw/rtl/VX_socket.sv:113:1: ... note: In file included from 'VX_socket.sv'
+                     /home/mori/Projects/vortex/hw/rtl/VX_cluster.sv:136:1: ... note: In file included from 'VX_cluster.sv'
+                     /home/mori/Projects/vortex/hw/rtl/Vortex.sv:149:1: ... note: In file included from 'Vortex.sv'
+                     /home/mori/Projects/vortex/sim/rtlsim/rtlsim_shim.sv:74:1: ... note: In file included from 'rtlsim_shim.sv'
+%Error: Exiting due to 2 warning(s)
+make[1]: *** [Makefile:134: /home/mori/Projects/vortex/build/runtime/rtlsim/../librtlsim.so] Error 1
+make: *** [Makefile:39: /home/mori/Projects/vortex/build/runtime/rtlsim/../librtlsim.so] Error 2
+Error building driver: /home/mori/Projects/vortex/build/ci/../runtime/rtlsim

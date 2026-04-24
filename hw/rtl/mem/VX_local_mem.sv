@@ -66,8 +66,8 @@ module VX_local_mem import VX_gpu_pkg::*; #(
     localparam REQ_METAW       = DUP_MASK_WIDTH + DUP_TAGS_WIDTH;
     localparam REQ_DATAW       = 1 + BANK_ADDR_WIDTH + WORD_SIZE + WORD_WIDTH + TAG_WIDTH + REQ_METAW;
     localparam RSP_DATAW       = WORD_WIDTH + TAG_WIDTH;
-    localparam BANK_MODE_LINEAR = 0;
     localparam BANK_MODE_XOR    = 1;
+    localparam BANK_HASH_BITS   = (BANK_SEL_BITS > 0) ? BANK_SEL_BITS : 1;
 
     `STATIC_ASSERT(ADDR_WIDTH == (BANK_ADDR_WIDTH + `CLOG2(NUM_BANKS)), ("invalid parameter"))
 
@@ -76,13 +76,12 @@ module VX_local_mem import VX_gpu_pkg::*; #(
         input [BANK_ADDR_WIDTH-1:0] bank_addr
     );
         reg [BANK_SEL_WIDTH-1:0] hash_bits;
+        integer h;
     begin
         hash_bits = '0;
-        if ((NUM_BANKS > 1) && (BANK_MODE == BANK_MODE_XOR)) begin
-            if (BANK_ADDR_WIDTH >= BANK_SEL_BITS) begin
-                hash_bits = BANK_SEL_WIDTH'(bank_addr[0 +: BANK_SEL_BITS]);
-            end else begin
-                hash_bits = BANK_SEL_WIDTH'(bank_addr);
+        if ((NUM_BANKS > 1) && (BANK_SEL_BITS > 0) && (BANK_MODE == BANK_MODE_XOR)) begin
+            for (h = 0; h < BANK_ADDR_WIDTH; ++h) begin
+                hash_bits[h % BANK_HASH_BITS] = hash_bits[h % BANK_HASH_BITS] ^ bank_addr[h];
             end
         end
         lmem_bank_hash = bank_idx ^ hash_bits;
@@ -93,11 +92,17 @@ module VX_local_mem import VX_gpu_pkg::*; #(
 
     wire [NUM_REQS-1:0][BANK_SEL_WIDTH-1:0] req_bank_idx_linear;
     wire [NUM_REQS-1:0][BANK_SEL_WIDTH-1:0] req_bank_idx;
+    wire [NUM_REQS-1:0] req_core_valid;
+    wire [NUM_REQS-1:0] req_core_rw;
+    wire [NUM_REQS-1:0][TAG_WIDTH-1:0] req_core_tag;
 
     // bank addressing
 
     wire [NUM_REQS-1:0][BANK_ADDR_WIDTH-1:0] req_bank_addr;
     for (genvar i = 0; i < NUM_REQS; ++i) begin : g_req_bank_addr
+        assign req_core_valid[i] = mem_bus_if[i].req_valid;
+        assign req_core_rw[i] = mem_bus_if[i].req_data.rw;
+        assign req_core_tag[i] = mem_bus_if[i].req_data.tag;
         assign req_bank_addr[i] = mem_bus_if[i].req_data.addr[BANK_SEL_BITS +: BANK_ADDR_WIDTH];
         if (NUM_BANKS > 1) begin : g_req_bank_idxs
             assign req_bank_idx_linear[i] = BANK_SEL_WIDTH'(mem_bus_if[i].req_data.addr[0 +: BANK_SEL_BITS]);
@@ -126,7 +131,6 @@ module VX_local_mem import VX_gpu_pkg::*; #(
     wire [NUM_REQS-1:0]                 req_valid_in;
     wire [NUM_REQS-1:0][REQ_DATAW-1:0]  req_data_in;
     wire [NUM_REQS-1:0]                 req_ready_in;
-    wire [NUM_REQS-1:0]                 req_primary_fire;
     reg  [NUM_REQS-1:0]                 req_is_dup_r;
     reg  [NUM_REQS-1:0][REQ_SEL_WIDTH-1:0] req_primary_idx_r;
     reg  [NUM_REQS-1:0][REQ_METAW-1:0]  req_dup_meta_r;
@@ -146,11 +150,11 @@ module VX_local_mem import VX_gpu_pkg::*; #(
 
         if (READ_BCAST_ENABLE != 0) begin
             for (integer i = 0; i < NUM_REQS; ++i) begin
-                if (mem_bus_if[i].req_valid && ~mem_bus_if[i].req_data.rw) begin
+                if (req_core_valid[i] && ~req_core_rw[i]) begin
                     begin : g_find_primary
                         for (integer j = 0; j < i; ++j) begin
-                            if (mem_bus_if[j].req_valid
-                             && ~mem_bus_if[j].req_data.rw
+                            if (req_core_valid[j]
+                             && ~req_core_rw[j]
                              && (req_bank_idx[j] == req_bank_idx[i])
                              && (req_bank_addr[j] == req_bank_addr[i])) begin
                                 req_is_dup_r[i] = 1'b1;
@@ -167,7 +171,7 @@ module VX_local_mem import VX_gpu_pkg::*; #(
                     for (integer j = 0; j < NUM_REQS; ++j) begin
                         if (req_primary_idx_r[i] == REQ_SEL_WIDTH'(j)) begin
                             req_dup_meta_r[j][i] = 1'b1;
-                            req_dup_meta_r[j][DUP_MASK_WIDTH + i * TAG_WIDTH +: TAG_WIDTH] = mem_bus_if[i].req_data.tag;
+                            req_dup_meta_r[j][DUP_MASK_WIDTH + i * TAG_WIDTH +: TAG_WIDTH] = req_core_tag[i];
                         end
                     end
                 end
@@ -185,14 +189,13 @@ module VX_local_mem import VX_gpu_pkg::*; #(
             mem_bus_if[i].req_data.tag,
             req_dup_meta_r[i]
         };
-        assign req_primary_fire[i] = req_valid_in[i] && req_ready_in[i];
-
         if (READ_BCAST_ENABLE != 0) begin : g_req_ready_bcast
             wire [NUM_REQS-1:0] req_dup_primary_fire;
             for (genvar j = 0; j < NUM_REQS; ++j) begin : g_req_dup_primary_fire
                 assign req_dup_primary_fire[j] = req_is_dup_r[i]
                                               && (req_primary_idx_r[i] == REQ_SEL_WIDTH'(j))
-                                              && req_primary_fire[j];
+                                              && req_valid_in[j]
+                                              && req_ready_in[j];
             end
             assign mem_bus_if[i].req_ready = req_is_dup_r[i] ? (| req_dup_primary_fire) : req_ready_in[i];
         end else begin : g_req_ready_linear

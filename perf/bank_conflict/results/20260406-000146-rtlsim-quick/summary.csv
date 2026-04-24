@@ -1,0 +1,16 @@
+domain,variant,label,app,args,runs,valid_runs,config_flags,lmem_reads_mean,lmem_writes_mean,lmem_bank_stalls_mean,dcache_reads_mean,dcache_writes_mean,dcache_bank_stalls_mean,coalescer_misses_mean,cycles_mean,cycles_cv,ipc_mean,elapsed_ms_mean,error,bank_reqs_mean,bank_stalls_mean,bank_ratio_mean,bank_ratio_cv,screening
+lmem,ablation,conv3_n64_lmem,conv3,-n64 -l,1,1,-DLMEM_BANK_MODE=1,36864,9,27627,28983,18072,0,25224,236690,0.0,0.368,2339.0,,36873,27627,0.7492474168090473,0.0,keep_opt
+lmem,ablation,lmem_broadcast_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m2,1,1,-DLMEM_BANK_MODE=1,8192,2048,6126,1845,1247,0,1488,104970,0.0,0.406,942.0,,10240,6126,0.5982421875,0.0,keep_opt
+lmem,ablation,lmem_conflict_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m1,1,1,-DLMEM_BANK_MODE=1,8192,2048,0,1845,1247,0,1488,101763,0.0,0.419,910.0,,10240,0,0.0,0.0,negative_control
+lmem,ablation,lmem_linear_quick,lmem_bank_sweep,-n8 -b4 -t16 -s1 -i16 -m0,1,1,-DLMEM_BANK_MODE=1,8192,512,0,1461,1247,0,1488,95091,0.0,0.416,850.0,,8704,0,0.0,0.0,negative_control
+lmem,ablation,sgemm2_n64_t4,sgemm2,-n64 -t4,1,1,-DLMEM_BANK_MODE=1,655360,131072,196608,432455,58071,0,286392,6707331,0.0,0.297,59466.0,,786432,196608,0.25,0.0,keep_opt
+lmem,baseline,conv3_n64_lmem,conv3,-n64 -l,1,1,,36864,9,27618,28983,18072,0,25224,236318,0.0,0.369,2282.0,,36873,27618,0.7490033357741437,0.0,keep_opt
+lmem,baseline,lmem_broadcast_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m2,1,1,,8192,2048,6146,1845,1247,0,1488,104697,0.0,0.407,926.0,,10240,6146,0.6001953125,0.0,keep_opt
+lmem,baseline,lmem_conflict_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m1,1,1,,8192,2048,6146,1845,1247,0,1488,104697,0.0,0.407,912.0,,10240,6146,0.6001953125,0.0,keep_opt
+lmem,baseline,lmem_linear_quick,lmem_bank_sweep,-n8 -b4 -t16 -s1 -i16 -m0,1,1,,8192,512,0,1461,1247,0,1488,95091,0.0,0.416,847.0,,8704,0,0.0,0.0,negative_control
+lmem,baseline,sgemm2_n64_t4,sgemm2,-n64 -t4,1,1,,655360,131072,505077,432455,58071,0,286392,6749280,0.0,0.295,58710.0,,786432,505077,0.6422386169433594,0.0,keep_opt
+lmem,feature_on,conv3_n64_lmem,conv3,-n64 -l,1,1,-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE,36864,9,0,28983,18072,0,25224,231566,0.0,0.376,2220.0,,36873,0,0.0,0.0,negative_control
+lmem,feature_on,lmem_broadcast_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m2,1,1,-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE,8192,2048,0,1845,1247,0,1488,101763,0.0,0.419,864.0,,10240,0,0.0,0.0,negative_control
+lmem,feature_on,lmem_conflict_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m1,1,1,-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE,8192,2048,0,1845,1247,0,1488,101763,0.0,0.419,858.0,,10240,0,0.0,0.0,negative_control
+lmem,feature_on,lmem_linear_quick,lmem_bank_sweep,-n8 -b4 -t16 -s1 -i16 -m0,1,1,-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE,8192,512,0,1461,1247,0,1488,95091,0.0,0.416,824.0,,8704,0,0.0,0.0,negative_control
+lmem,feature_on,sgemm2_n64_t4,sgemm2,-n64 -t4,1,1,-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE,655360,131072,0,432455,58071,0,286392,6597303,0.0,0.302,55596.0,,786432,0,0.0,0.0,negative_control

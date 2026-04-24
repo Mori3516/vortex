@@ -1,0 +1,32 @@
+CONFIGS=-DPERF_ENABLE
+Running: CONFIGS="-DPERF_ENABLE" make -C /home/mori/Projects/vortex/build/ci/../runtime/rtlsim > /dev/null
+Running: OPTS="-n64 -l" make -C "/home/mori/Projects/vortex/build/ci/../tests/regression/conv3" run-rtlsim
+make: Entering directory '/home/mori/Projects/vortex/build/tests/regression/conv3'
+LD_LIBRARY_PATH=/home/mori/Projects/vortex/build/runtime: VORTEX_DRIVER=rtlsim ./conv3 -n64 -l
+open device connection
+CONFIGS: num_threads=4, num_warps=4, num_cores=1, num_clusters=1, socket_size=1, local_mem_base=0xffff0000, num_barriers=2
+data type: float
+matrix size: 64x64
+allocate device memory
+dev_argI=0x10000
+dev_argW=0x14440
+dev_argO=0x15000
+upload source buffer
+upload weight buffer
+Upload kernel binary
+upload kernel argument
+start device
+wait for completion
+Elapsed time: 2316 ms
+download destination buffer
+BANKPROF: core=0 lmem_reads=36864 lmem_writes=9 lmem_bank_stalls=27618 dcache_reads=28983 dcache_writes=18072 dcache_bank_stalls=0 coalescer_misses=25224
+verify result
+cleanup
+PERF: core0: lmem: reqs=36873, bank_stalls=27618 (utility=57%)
+PERF: core0: coalescer: misses=25224
+PERF: core0: icache: reads=87176, miss=119 (hit=100%), mshr_st=0 (utility=100%)
+PERF: core0: dcache: reqs=47055, miss_r=798 (hit=97%), miss_w=5271 (hit=71%), bank_st=0 (utility=100%)
+PERF: memory: reqs=18653 (r=534, w=18119), lat=85.9 cyc, bank_st=0 (utility=100%)
+PERF: instrs=87169, cycles=236318, IPC=0.369
+PASSED!
+make: Leaving directory '/home/mori/Projects/vortex/build/tests/regression/conv3'

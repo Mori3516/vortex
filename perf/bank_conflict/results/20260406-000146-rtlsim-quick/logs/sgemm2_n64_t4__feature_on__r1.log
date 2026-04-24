@@ -1,0 +1,36 @@
+CONFIGS=-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE -DPERF_ENABLE
+Running: CONFIGS="-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE -DPERF_ENABLE" make -C /home/mori/Projects/vortex/build/ci/../runtime/rtlsim > /dev/null
+Running: OPTS="-n64 -t4" make -C "/home/mori/Projects/vortex/build/ci/../tests/regression/sgemm2" run-rtlsim
+make: Entering directory '/home/mori/Projects/vortex/build/tests/regression/sgemm2'
+LD_LIBRARY_PATH=/home/mori/Projects/vortex/build/runtime: VORTEX_DRIVER=rtlsim ./sgemm2 -n64 -t4
+open device connection
+CONFIGS: num_threads=4, num_warps=4, num_cores=1, num_clusters=1, socket_size=1, local_mem_base=0xffff0000, num_barriers=2
+data type: float
+matrix size: 64x64
+tile size: 4x4
+local memory: 128 bytes
+occupancy: max_localmem=16384 bytes
+allocate device memory
+A_addr=0x10000
+B_addr=0x14000
+C_addr=0x18000
+allocate host buffers
+upload source buffer0
+upload source buffer1
+Upload kernel binary
+upload kernel argument
+start device
+wait for completion
+Elapsed time: 55596 ms
+download destination buffer
+BANKPROF: core=0 lmem_reads=655360 lmem_writes=131072 lmem_bank_stalls=0 dcache_reads=432455 dcache_writes=58071 dcache_bank_stalls=0 coalescer_misses=286392
+verify result
+cleanup
+PERF: core0: lmem: reqs=786432, bank_stalls=0 (utility=100%)
+PERF: core0: coalescer: misses=286392
+PERF: core0: icache: reads=1989851, miss=144 (hit=100%), mshr_st=0 (utility=100%)
+PERF: core0: dcache: reqs=490526, miss_r=47880 (hit=89%), miss_w=33020 (hit=43%), bank_st=0 (utility=100%)
+PERF: memory: reqs=102340 (r=44222, w=58118), lat=35.1 cyc, bank_st=0 (utility=100%)
+PERF: instrs=1989844, cycles=6597303, IPC=0.302
+PASSED!
+make: Leaving directory '/home/mori/Projects/vortex/build/tests/regression/sgemm2'

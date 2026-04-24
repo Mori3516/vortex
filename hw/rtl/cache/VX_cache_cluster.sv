@@ -215,7 +215,7 @@ module VX_cache_cluster import VX_gpu_pkg::*; #(
         );
 
         if (WRITE_ENABLE) begin : g_we
-            `ASSIGN_VX_MEM_BUS_IF (mem_bus_if[i], mem_bus_tmp_if[0]);
+            `ASSIGN_VX_MEM_BUS_IF_EX (mem_bus_if[i], mem_bus_tmp_if[0], MEM_TAG_WIDTH, (MEM_TAG_WIDTH + `ARB_SEL_BITS(NUM_CACHES, 1)), UUID_WIDTH);
         end else begin : g_ro
             `ASSIGN_VX_MEM_BUS_RO_IF (mem_bus_if[i], mem_bus_tmp_if[0]);
         end

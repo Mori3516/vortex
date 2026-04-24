@@ -102,12 +102,12 @@ module VX_cache import VX_gpu_pkg::*; #(
     localparam MEM_PORTS_SEL_WIDTH = `UP(MEM_PORTS_SEL_BITS);
     localparam MEM_ARB_SEL_BITS = `CLOG2(`CDIV(NUM_BANKS, MEM_PORTS));
     localparam MEM_ARB_SEL_WIDTH = `UP(MEM_ARB_SEL_BITS);
-    localparam BANK_MODE_LINEAR  = 0;
     localparam BANK_MODE_XOR     = 1;
 
     localparam REQ_XBAR_BUF    = (NUM_REQS > 2) ? 2 : 0;
     localparam CORE_RSP_BUF_ENABLE = (NUM_BANKS != 1) || (NUM_REQS != 1);
     localparam MEM_REQ_BUF_ENABLE = (NUM_BANKS != 1);
+    localparam BANK_HASH_BITS = (BANK_SEL_BITS > 0) ? BANK_SEL_BITS : 1;
 
 `ifdef PERF_ENABLE
     wire [NUM_BANKS-1:0] perf_read_miss_per_bank;
@@ -120,13 +120,12 @@ module VX_cache import VX_gpu_pkg::*; #(
         input [`CS_LINE_ADDR_WIDTH-1:0] line_addr
     );
         reg [BANK_SEL_WIDTH-1:0] hash_bits;
+        integer h;
     begin
         hash_bits = '0;
-        if ((NUM_BANKS > 1) && (BANK_MODE == BANK_MODE_XOR)) begin
-            if (`CS_LINE_ADDR_WIDTH >= BANK_SEL_BITS) begin
-                hash_bits = BANK_SEL_WIDTH'(line_addr[0 +: BANK_SEL_BITS]);
-            end else begin
-                hash_bits = BANK_SEL_WIDTH'(line_addr);
+        if ((NUM_BANKS > 1) && (BANK_SEL_BITS > 0) && (BANK_MODE == BANK_MODE_XOR)) begin
+            for (h = 0; h < `CS_LINE_ADDR_WIDTH; ++h) begin
+                hash_bits[h % BANK_HASH_BITS] = hash_bits[h % BANK_HASH_BITS] ^ line_addr[h];
             end
         end
         cache_bank_hash = bank_idx ^ hash_bits;

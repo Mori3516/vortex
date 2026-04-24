@@ -1,0 +1,42 @@
+CONFIGS=-DLMEM_BANK_MODE=1 -DDCACHE_BANK_MODE=1 -DPERF_ENABLE
+Running: CONFIGS="-DLMEM_BANK_MODE=1 -DDCACHE_BANK_MODE=1 -DPERF_ENABLE" make -C /home/mori/Projects/vortex/build/ci/../runtime/rtlsim > /dev/null
+Running: OPTS="-m64 -n64 -k64" make -C "/home/mori/Projects/vortex/build/ci/../tests/regression/sgemm_tcu" run-rtlsim
+make: Entering directory '/home/mori/Projects/vortex/build/tests/regression/sgemm_tcu'
+LD_LIBRARY_PATH=/home/mori/Projects/vortex/build/runtime: VORTEX_DRIVER=rtlsim ./sgemm_tcu -m64 -n64 -k64
+open device connection
+CONFIGS: num_threads=4, num_warps=4, num_cores=1, num_clusters=1, socket_size=1, local_mem_base=0xffff0000, num_barriers=2
+input data type: fp16 (id=1)
+output data type: fp32 (id=0)
+WMMA Core Dimension: M=2, N=2, K=2
+WMMA Tile Dimension: M=8, N=4, K=8
+matrix A: 64x64
+matrix B: 64x64
+matrix C: 64x64
+allocate device memory
+A_addr=0x10000
+B_addr=0x12000
+C_addr=0x14000
+upload matrix A buffer
+upload matrix B buffer
+upload program
+upload kernel argument
+start device
+wait for completion
+Elapsed time: 1697 ms
+download destination buffer
+BANKPROF: core=0 lmem_reads=0 lmem_writes=0 lmem_bank_stalls=0 dcache_reads=36935 dcache_writes=6871 dcache_bank_stalls=0 coalescer_misses=23480
+verify result
+*** error: [614] expected=15.897423, actual=15.897416
+*** error: [1352] expected=13.695780, actual=13.695773
+*** error: [1394] expected=14.948561, actual=14.948554
+cleanup
+PERF: core0: lmem: reqs=0, bank_stalls=0 (utility=0%)
+PERF: core0: coalescer: misses=23480
+PERF: core0: icache: reads=59736, miss=147 (hit=100%), mshr_st=0 (utility=100%)
+PERF: core0: dcache: reqs=43806, miss_r=1389 (hit=96%), miss_w=3700 (hit=46%), bank_st=0 (utility=100%)
+PERF: memory: reqs=7980 (r=1062, w=6918), lat=99.8 cyc, bank_st=0 (utility=100%)
+PERF: instrs=75089, cycles=188640, IPC=0.398
+Found 3 / 4096 errors!
+FAILED!
+make: *** [../common.mk:105: run-rtlsim] Error 3
+make: Leaving directory '/home/mori/Projects/vortex/build/tests/regression/sgemm_tcu'

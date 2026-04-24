@@ -1,0 +1,16 @@
+started_at,finished_at,driver,variant,domain,label,app,args,config_flags,repeat,returncode,valid,error,elapsed_ms,lmem_reads,lmem_writes,lmem_bank_stalls,dcache_reads,dcache_writes,dcache_bank_stalls,coalescer_misses,cycles,ipc,instrs,screening_ratio
+2026-04-06T00:01:46,2026-04-06T00:02:58,rtlsim,baseline,lmem,sgemm2_n64_t4,sgemm2,-n64 -t4,,1,0,1,,58710.0,655360,131072,505077,432455,58071,0,286392,6749280,0.295,1989844,0.6422386169433594
+2026-04-06T00:02:58,2026-04-06T00:04:11,rtlsim,ablation,lmem,sgemm2_n64_t4,sgemm2,-n64 -t4,-DLMEM_BANK_MODE=1,1,0,1,,59466.0,655360,131072,196608,432455,58071,0,286392,6707331,0.297,1989844,0.25
+2026-04-06T00:04:11,2026-04-06T00:05:20,rtlsim,feature_on,lmem,sgemm2_n64_t4,sgemm2,-n64 -t4,-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE,1,0,1,,55596.0,655360,131072,0,432455,58071,0,286392,6597303,0.302,1989844,0.0
+2026-04-06T00:05:20,2026-04-06T00:05:36,rtlsim,baseline,lmem,conv3_n64_lmem,conv3,-n64 -l,,1,0,1,,2282.0,36864,9,27618,28983,18072,0,25224,236318,0.369,87169,0.7490033357741437
+2026-04-06T00:05:36,2026-04-06T00:05:51,rtlsim,ablation,lmem,conv3_n64_lmem,conv3,-n64 -l,-DLMEM_BANK_MODE=1,1,0,1,,2339.0,36864,9,27627,28983,18072,0,25224,236690,0.368,87169,0.7492474168090473
+2026-04-06T00:05:51,2026-04-06T00:06:07,rtlsim,feature_on,lmem,conv3_n64_lmem,conv3,-n64 -l,-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE,1,0,1,,2220.0,36864,9,0,28983,18072,0,25224,231566,0.376,87169,0.0
+2026-04-06T00:06:07,2026-04-06T00:06:22,rtlsim,baseline,lmem,lmem_linear_quick,lmem_bank_sweep,-n8 -b4 -t16 -s1 -i16 -m0,,1,0,1,,847.0,8192,512,0,1461,1247,0,1488,95091,0.416,39523,0.0
+2026-04-06T00:06:22,2026-04-06T00:06:36,rtlsim,ablation,lmem,lmem_linear_quick,lmem_bank_sweep,-n8 -b4 -t16 -s1 -i16 -m0,-DLMEM_BANK_MODE=1,1,0,1,,850.0,8192,512,0,1461,1247,0,1488,95091,0.416,39523,0.0
+2026-04-06T00:06:36,2026-04-06T00:06:51,rtlsim,feature_on,lmem,lmem_linear_quick,lmem_bank_sweep,-n8 -b4 -t16 -s1 -i16 -m0,-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE,1,0,1,,824.0,8192,512,0,1461,1247,0,1488,95091,0.416,39523,0.0
+2026-04-06T00:06:51,2026-04-06T00:07:05,rtlsim,baseline,lmem,lmem_conflict_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m1,,1,0,1,,912.0,8192,2048,6146,1845,1247,0,1488,104697,0.407,42595,0.6001953125
+2026-04-06T00:07:05,2026-04-06T00:07:19,rtlsim,ablation,lmem,lmem_conflict_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m1,-DLMEM_BANK_MODE=1,1,0,1,,910.0,8192,2048,0,1845,1247,0,1488,101763,0.419,42595,0.0
+2026-04-06T00:07:19,2026-04-06T00:07:34,rtlsim,feature_on,lmem,lmem_conflict_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m1,-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE,1,0,1,,858.0,8192,2048,0,1845,1247,0,1488,101763,0.419,42595,0.0
+2026-04-06T00:07:34,2026-04-06T00:07:49,rtlsim,baseline,lmem,lmem_broadcast_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m2,,1,0,1,,926.0,8192,2048,6146,1845,1247,0,1488,104697,0.407,42595,0.6001953125
+2026-04-06T00:07:49,2026-04-06T00:08:04,rtlsim,ablation,lmem,lmem_broadcast_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m2,-DLMEM_BANK_MODE=1,1,0,1,,942.0,8192,2048,6126,1845,1247,0,1488,104970,0.406,42595,0.5982421875
+2026-04-06T00:08:04,2026-04-06T00:08:18,rtlsim,feature_on,lmem,lmem_broadcast_quick,lmem_bank_sweep,-n8 -b4 -t16 -s4 -i16 -m2,-DLMEM_BANK_MODE=1 -DLMEM_READ_BCAST_ENABLE,1,0,1,,864.0,8192,2048,0,1845,1247,0,1488,101763,0.419,42595,0.0
